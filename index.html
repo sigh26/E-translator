@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>E Translator</title>
+  <title>Two-Way E Translator</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -15,12 +15,19 @@
     }
     h1 {
       font-size: 1.5rem;
-      margin-bottom: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .field-group {
+      margin-bottom: 1.5rem;
+    }
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
     }
     label {
-      display: block;
       font-weight: 600;
-      margin-bottom: 0.5rem;
     }
     textarea {
       width: 100%;
@@ -30,16 +37,18 @@
       border: 1px solid #d1d5db;
       border-radius: 8px;
       box-sizing: border-box;
-      margin-bottom: 1rem;
       resize: vertical;
     }
-    textarea[readonly] {
-      background-color: #f3f4f6;
+    #eText {
       font-family: monospace;
     }
+    .actions {
+      display: flex;
+      gap: 10px;
+    }
     button {
-      padding: 10px 16px;
-      font-size: 0.95rem;
+      padding: 8px 14px;
+      font-size: 0.9rem;
       font-weight: 600;
       color: #ffffff;
       background-color: #2563eb;
@@ -50,19 +59,37 @@
     button:hover {
       background-color: #1d4ed8;
     }
+    button.secondary {
+      background-color: #6b7280;
+    }
+    button.secondary:hover {
+      background-color: #4b5563;
+    }
   </style>
 </head>
 <body>
 
-  <h1>E Translator</h1>
+  <h1>Two-Way E Translator</h1>
 
-  <label for="inputText">Message to E</label>
-  <textarea id="inputText" placeholder="Type your message here..."></textarea>
+  <div class="field-group">
+    <div class="label-row">
+      <label for="plainText">Plain Text</label>
+      <button id="copyPlainBtn">Copy Text</button>
+    </div>
+    <textarea id="plainText" placeholder="Type normal text here to translate to E..."></textarea>
+  </div>
 
-  <label for="outputText">Translated Output</label>
-  <textarea id="outputText" readonly placeholder="e E ee..."></textarea>
+  <div class="field-group">
+    <div class="label-row">
+      <label for="eText">E Code</label>
+      <button id="copyEBtn">Copy E</button>
+    </div>
+    <textarea id="eText" placeholder="Type or paste E code here (e.g., EEE e EEe EEe eeee) to decode..."></textarea>
+  </div>
 
-  <button id="copyBtn">Copy Output</button>
+  <div class="actions">
+    <button id="clearBtn" class="secondary">Clear Both</button>
+  </div>
 
   <script>
     const chars = {
@@ -105,9 +132,17 @@
       '0': 'eeeeeeeeeE'
     };
 
-    const inputText = document.getElementById('inputText');
-    const outputText = document.getElementById('outputText');
-    const copyBtn = document.getElementById('copyBtn');
+    // Build reverse lookup map (case-sensitive since 'e' and 'E' differ)
+    const reverseChars = {};
+    for (const [key, value] of Object.entries(chars)) {
+      reverseChars[value] = key;
+    }
+
+    const plainText = document.getElementById('plainText');
+    const eText = document.getElementById('eText');
+    const copyPlainBtn = document.getElementById('copyPlainBtn');
+    const copyEBtn = document.getElementById('copyEBtn');
+    const clearBtn = document.getElementById('clearBtn');
 
     function translateToE(msg) {
       let translated = '';
@@ -120,19 +155,48 @@
         }
         translated += ' ';
       }
-      return translated;
+      return translated.trimEnd();
     }
 
-    inputText.addEventListener('input', () => {
-      outputText.value = translateToE(inputText.value);
+    function translateFromE(code) {
+      if (!code.trim()) return '';
+      // Split by spaces separating each encoded character
+      const tokens = code.trim().split(/\s+/);
+      let decoded = '';
+      for (const token of tokens) {
+        if (Object.prototype.hasOwnProperty.call(reverseChars, token)) {
+          decoded += reverseChars[token];
+        } else {
+          decoded += token;
+        }
+      }
+      return decoded;
+    }
+
+    plainText.addEventListener('input', () => {
+      eText.value = translateToE(plainText.value);
     });
 
-    copyBtn.addEventListener('click', () => {
-      navigator.clipboard.writeText(outputText.value);
-      copyBtn.textContent = 'Copied!';
-      setTimeout(() => {
-        copyBtn.textContent = 'Copy Output';
-      }, 1500);
+    eText.addEventListener('input', () => {
+      plainText.value = translateFromE(eText.value);
+    });
+
+    function setupCopy(button, textarea, defaultLabel) {
+      button.addEventListener('click', () => {
+        navigator.clipboard.writeText(textarea.value);
+        button.textContent = 'Copied!';
+        setTimeout(() => {
+          button.textContent = defaultLabel;
+        }, 1500);
+      });
+    }
+
+    setupCopy(copyPlainBtn, plainText, 'Copy Text');
+    setupCopy(copyEBtn, eText, 'Copy E');
+
+    clearBtn.addEventListener('click', () => {
+      plainText.value = '';
+      eText.value = '';
     });
   </script>
 
